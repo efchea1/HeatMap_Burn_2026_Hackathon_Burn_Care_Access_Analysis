@@ -43,70 +43,86 @@ Link to the announcement: https://www.linkedin.com/posts/bdatainc_the-heatmap-ha
 
 ---
 
-## Table of Contents
-- **Project Summary**
-- **Repository Structure**
-- **Data Sources**
-- **Getting Started**
-- **Methods Overview**
-- **Key Findings**
-- **Analysis Roadmap**
-- **References**
-- **License & Data Use**
+Where you live should not decide whether you get specialist burn care. Using the National Injury Resource Database (NIRD 2023: 635 hospitals), CDC social vulnerability data, USDA rural–urban codes and Census population centroids, Team 13 mapped where U.S. burn care is out of reach, who is farthest from it, and which fixes would reach the most patients. **Team 13 won the 2026 HeatMap Hackathon (19 teams, 90+ participants).**
 
 ---
 
-<details>
-<summary><h2>Project Summary</h2></summary>
+## The problem
 
-Every year, ~600,000 Americans require emergency burn care. Only 120 adult burn 
-centers serve all 50 states, and 7 states have zero adult burn centers 
-(AK, DE, MS, MT, ND, NH, SD). Note: Wyoming is absent from the NIRD 2023 
-working dataset and is therefore not included in state-level analyses; 
-available evidence from Lovick et al. 2024 indicates Wyoming has no burn 
-centers. Using the NIRD 2023 database combined with CDC SVI (2022), 
-USDA RUCC (2023), and US Census population-weighted county centroids, 
-Team 13 built a multi-layer geospatial equity analysis to identify where 
-burn care fails, who bears the highest burden, and which targeted 
-interventions deliver the greatest impact.
+About 600,000 Americans a year are treated for burn injuries (Ivanko et al. 2024), but specialist burn care is concentrated in a small number of centers:
 
-**Key result:** Three combined interventions could reach **14,514 additional 
-patients/year**, prevent **~1,015 infections**, and save **~$24M annually** 
-in infection costs (from a modeled national burden of ~$112M/yr).
+- **120 adult burn centers** serve the country; **74 (62%) are ABA-verified**.
+- **7 states have no adult burn center**: AK, DE, MS, MT, ND, NH, SD. (Wyoming is not in the NIRD working file and is excluded.)
+- **462 of 565 adult Level I and II trauma centers (82%)** have no burn unit, so they must transfer, treat locally or consult remotely.
+- In Illinois, **45% of inpatients who met ABA referral criteria were treated at hospitals without a burn unit**, and those hospitals had more than twice the infection rate of verified burn units (12.5% vs 5.5%; Huang et al. 2021).
 
-</details>
+## What I built
 
----
+A single Python notebook (`Final_Code/Team13_HeatMap_Burn_2026_Hackathon.ipynb`, 17 figures and an Excel workbook) that:
 
-<details>
-<summary><h2>Repository Structure</h2></summary>
-```
-├── Team13_HeatMap_Burn_2026_Hackathon.ipynb   # Main analysis notebook
-├── outputs/
-│   ├── fig1_burn_density_by_state.png
-│   ├── fig2_burnbeds_per_100k.png
-│   ├── fig3_referral_gap.png
-│   ├── fig4_telemedicine_opportunity.png
-│   ├── fig5_pediatric_gap.png
-│   ├── fig6_aba_verification_rate.png
-│   ├── fig7_5_distance_analysis.png
-│   ├── fig7_equity_quadrant.png
-│   ├── fig8_svi_access_poverty.png
-│   ├── fig9_vulnerability_index.png
-│   ├── fig10_tele_candidates_table.png
-│   ├── fig11_choropleth_heatmap.png
-│   ├── fig12_rural_urban_disparity.png
-│   ├── fig13_patient_impact.png
-│   ├── fig14_narrative_arc.png
-│   ├── fig15_sensitivity_analysis.png
-│   ├── fig16_demographic_disparity.png
-│   ├── fig17_deployment_impact.png
-│   └── NIRD_Analysis_Summary.xlsx
-├── KEY_FINDINGS_SUMMARY.txt
-└── README.md
-```
+1. **Measures access by state**: burn centers and burn beds per resident, ABA verification rate, the pediatric gap, and a composite vulnerability index (access 35%, quality 25%, capacity 25%, population 15%) with a weight sensitivity analysis.
+2. **Measures distance where people live**: geocodes all 136 burn centers (Census batch geocoder, 18 checked by hand) and computes the Haversine distance from each of 3,221 population-weighted county centroids to the nearest center and the nearest ABA-verified center.
+3. **Asks who is farthest**: links county distances to CDC SVI 2022 (poverty, minority status, no vehicle, overall SVI) and USDA RUCC 2023 rural–urban codes.
+4. **Finds tele-burn hubs**: scores trauma hospitals without burn units by trauma level and size (351 high-priority sites; most in CA, IL and MI).
+5. **Models impact**: estimates patients treated outside burn centers and avoidable infections, and what three deployment scenarios would change.
 
-</details>
+| Folder | Contents |
+|---|---|
+| `Final_Code/` | The analysis notebook |
+| `Final_Results_Outputs/` | 17 figures, `NIRD_Analysis_Summary.xlsx`, `KEY_FINDINGS_SUMMARY` |
+| `Data/` | Public inputs (SVI 2022, RUCC 2023, Census centroids); NIRD goes here but is not included |
+| `Project_Writeup/`, `One_Page_Solution/`, `Final_PowerPoint_PresentationSlides/` | What was submitted to the judges |
+| `Judges_Grading_Feedback/` | Judges' feedback |
+| `Hackathon_Docs_Publications/` | Data use summary, data mapping and the cited papers |
+| `Team_Brainstorming/` | Working drafts, interactive HTML figures and team members' exploratory notebooks |
+
+## Screenshots
+
+**Distance to the nearest burn center**, population-weighted by state. Residents of Alaska average 1,427 miles to any burn center; North Dakota 336, Montana 260, South Dakota 220. Hawaii has a burn center 47 miles away on average, but the nearest ABA-verified one is 2,385 miles away.
+
+![Population-weighted distance to the nearest burn center and the nearest ABA-verified center, by state](Final_Results_Outputs/fig7_5_distance_analysis.png)
+
+**Who is farthest from care?** County groups compared by population-weighted distance. High-poverty counties are **2.1× farther** from any burn center than low-poverty counties (79 vs 37 miles). High-minority, no-vehicle and high-SVI counties are mostly urban and are actually **closer** (ratios below 1), so for them the barrier is not distance but cost, transport and referral.
+
+![Distance to burn care for disadvantaged vs. advantaged county groups](Final_Results_Outputs/fig16_demographic_disparity.png)
+
+**Burn centers per million residents**, with ABA-verified counts. The seven states at the bottom have none.
+
+![Burn center density by state](Final_Results_Outputs/fig1_burn_density_by_state.png)
+
+## What broke + the fix
+
+A review of the notebook against its own saved output and the cited papers (December 2026) found these problems. The code is fixed; see the note on outputs below.
+
+- **The under-referral rate came from the wrong number.** The model used Huang et al.'s "66%", which is the share of patients *at non-burn hospitals* who met referral criteria. The share of criteria-meeting patients treated *outside* a burn unit, which is what the model needs, is 4,619 / 10,359 = **44.6%** (Huang Table 2).
+- **The incidence rate inflated 600,000 burns to about 673,000.** It was computed as 600,000 / 297M people, but the state populations in the model add up to 334M. It is now calculated from the same population the model uses.
+- **The combined scenario was bigger than its parts.** "All three combined" re-applied one 65% rate to all 14 states, giving 14,514 patients while the three scenarios added up to 14,225. It is now the sum of the three.
+- **The referral gap mixed two definitions.** "498/565 (88.1%)" divided all trauma hospitals without a burn unit (any level, adult or pediatric) by adult Level I and II centers only. With one definition it is **462/565 (81.8%)**.
+- **Two headline claims ran opposite to the data.** The rural–urban figure said rural states have "0.7× fewer" burn centers per capita, but the code's own output shows rural states have *more* per capita (0.44 vs 0.33 per million). Their problem is distance, not headcount. The demographic cell said disadvantaged communities "travel 0.8× further", which means they are closer. Both now report the direction the data show, and the narrative figure no longer hard-codes "1.1× fewer".
+- **The sensitivity analysis was labelled robust when its own check failed.** The code tested whether all top-10 states stay in the top 15 under every weighting; the answer was *False* (a state moved 15 places), but the title always said "methodologically robust". The title now follows the result.
+- **Stale and hard-coded numbers.** The Excel README tab still reported a $1.6B cost from an older model and a $3,500/day cost that the model no longer uses, and the final cell asserted the answer must equal 67,213 "to match submitted documents". These now come from the code, and the assertion is gone.
+- **Paths only worked in one folder.** The notebook now reads from `Data/` and writes to `Final_Results_Outputs/`.
+
+**Corrected impact estimate** (same model, corrected inputs; it depends only on state populations and the seven zero-center states, so it is exact):
+
+| | Before | After |
+|---|---|---|
+| Patients/yr treated outside a burn center | 67,213 | **41,125** |
+| Avoidable infections/yr | 4,681 | **2,852** |
+| Avoidable infection costs/yr | $112M | **$69M** |
+
+| Scenario | Patients/yr | Infections avoided | Savings/yr |
+|---|---|---|---|
+| S1: Tele-burn hubs (IL, CA, TX) | 6,383 | 446 | $10.7M |
+| S2: ABA verification (SC, AL, AR, KY) | 861 | 60 | $1.4M |
+| S3: New centers in the 7 zero-center states | 1,943 | 136 | $3.3M |
+| **All three** | **9,187** | **642** | **$15.4M** |
+
+These remain modeled estimates, not NIRD findings. The 15% needing specialist care, the 90% under-referral in zero-center states, the reach rates and the $24,000 per infection are team assumptions. The 7-point infection gap is unadjusted (Huang's adjusted odds ratio is 0.5).
+
+**Limitations that remain:** the vulnerability index is min-max scaled, so 34 of 50 states land in the "Critical" tier and the tiers are relative, not absolute. The seven zero-center states score the maximum on both access and quality, so they are counted twice. State SVI values are unweighted means of counties.
+
+**Note on outputs.** NIRD data are under a data use agreement and the corrected notebook has not been rerun on them. Saved cell outputs were cleared so they cannot be mistaken for current results. The figures above do not depend on the fixes. These committed outputs come from the old code and should not be cited: `fig3_referral_gap.png` (88.1%), `fig12_rural_urban_disparity.png` (title), `fig13_patient_impact.png`, `fig14_narrative_arc.png`, `fig15_sensitivity_analysis.png` (title), `fig17_deployment_impact.png`, `KEY_FINDINGS_SUMMARY.txt/.md` and `NIRD_Analysis_Summary.xlsx` (impact and referral numbers).
 
 ---
 
@@ -162,28 +178,29 @@ The primary dataset (NIRD 2023, provided by BData / American Burn Association)
 is governed by a Data Use Agreement and **cannot be redistributed publicly**.
 
 To run this notebook, you must have been granted access to the following files
-and place them in the project root directory:
+and place them in the `Data/` folder:
 
 | File | Description |
 |---|---|
-| `NIRD_2023.csv` (NIRD 2023 Database or equivalent) | National Injury Resource Database |
+| `NIRD 20230130 Database_Hackathon.xlsx` | National Injury Resource Database (2023) |
 
 All other datasets listed in **Data Sources** are publicly available and 
-should be placed in the project root directory.
+are already in the `Data/` folder.
 
 If you are a hackathon judge or authorized reviewer and need data access,
 please contact the team or BData directly.
 
 All pre-computed **outputs** (figures, Excel workbook, summary files) are
-included in the `outputs/` folder and can be reviewed without re-running
+included in the `Final_Results_Outputs/` folder and can be reviewed without re-running
 the notebook.
 
 ### Running the Analysis
-Once data files are in place:
+Put the NIRD file in `Data/` next to the public files, then open the notebook from `Final_Code/`:
 ```bash
+cd Final_Code
 jupyter notebook Team13_HeatMap_Burn_2026_Hackathon.ipynb
 ```
-Run all cells top to bottom. Outputs save automatically to `outputs/`.
+Run all cells top to bottom. Outputs save to `Final_Results_Outputs/`.
 
 </details>
 
@@ -233,95 +250,15 @@ Trauma hospitals without burn capability scored by:
 
 ### Impact Model (Floor Estimate)
 ```
-Under-referred patients = 600,000 × 15% × 66%
+Under-referred patients = 600,000 × 15% × 44.6%   (90% in the 7 zero-center states)
 Avoidable infections    = under-referred × 7% excess rate
 Avoidable cost          = infections × $24,000/infection
 ```
-**Sources:** Under-referral rate (66%, Huang et al. 2021) represents a 
-conservative ceiling; four independent U.S. and global studies report rates 
-of 48–67%: Carter et al. 2010 (48%, North Carolina); Davis et al. 2012 
-(54%, multi-state U.S.); Zonies et al. 2010 (>67%, national HCUP sample); 
-Bazzi et al. 2022 (58.28%, global systematic review). No federal-level 
-peer-reviewed national under-referral study currently exists in the 
-literature, representing a significant research gap.
-
-</details>
-
----
-
-<details>
-<summary><h2>Key Findings</h2></summary>
-
-### National Snapshot
-- **120** adult burn centers; **74** ABA-verified (62%)
-- **7 states** with zero adult burn centers: AK, DE, MS, MT, ND, NH, SD
-- **34 states** in Critical vulnerability tier (CVI > 0.65)
-- **88.1%** of trauma centers (498/565) lack burn capability
-
-### Distance Burden (Selected States)
-| State | Distance to Any Center | Distance to ABA-Verified |
-|-------|----------------------|--------------------------|
-| Alaska | 1,427 mi | 1,427 mi |
-| North Dakota | 336 mi | 341 mi |
-| Montana | 260 mi | 397 mi |
-| South Dakota | 220 mi | 220 mi |
-| Hawaii | 47 mi | 2,385 mi |
-
-### Equity Disparities
-- High-poverty counties: **2.1×** farther to any burn center
-- Minority-status counties: **0.4×** relative access to ABA-verified centers
-- ABA-verified access is **worse** than any-center access in 
-  **every single state**
-
-### Projected Impact of Interventions
-| Scenario | Patients/yr | Infections Avoided | Annual Savings |
-|----------|------------|-------------------|----------------|
-| S1: Tele-Burn Hubs (IL+CA+TX) | 10,611 | 742 | $18M |
-| S2: ABA Verification Expansion (SC+AL+AR+KY) | 1,432 | 100 | $2M |
-| S3: New Centers in 7 zero-center states | 2,182 | 152 | $4M |
-| **S4: All Three Combined** | **14,514** | **1,015** | **$24M** |
-
-> **Note:** Detailed findings (`KEY_FINDINGS_SUMMARY.txt`), results 
-(`NIRD_Analysis_Summary.xlsx`), and all 17 figures are in the 
-Final_Results_Outputs` folder.
-
-</details>
-
----
-
-<details>
-<summary><h2>Analysis Roadmap</h2></summary>
-
-### Analysis Index
-
-| # | Analysis | Output |
-|---|---|---|
-| 1 | Data Loading & Cleaning | Composite indicators |
-| 2 | Text Export | Key finding summary |
-| 3 | Excel Export | Summary workbook |
-
-### Figures Index
-
-| Figure | Description |
-|--------|-------------|
-| Fig 1 | Burn center density by state (per million residents) |
-| Fig 2 | Burn bed capacity per 100k residents by state |
-| Fig 3 | Referral gap: trauma centers without burn capability |
-| Fig 4 | State-level telemedicine opportunity score |
-| Fig 5 | Pediatric vs. adult burn center access gap |
-| Fig 6 | ABA verification rate by state |
-| Fig 7 | Equity quadrant: access vs. quality by state |
-| Fig 7.5 | Population-weighted distance to nearest burn center |
-| Fig 8 | Burn access vs. socioeconomic vulnerability (SVI) |
-| Fig 9 | Composite Vulnerability Index by state |
-| Fig 10 | Top 25 telemedicine hub candidates (hospital level) |
-| Fig 11 | HeatMap choropleth: vulnerability index + access |
-| Fig 12 | Rural-urban burn care access disparity |
-| Fig 13 | Projected patient impact of under-referral |
-| Fig 14 | Narrative arc: The Burn Care Access Crisis in America |
-| Fig 15 | Vulnerability Index sensitivity analysis |
-| Fig 16 | Demographic disparity: who bears the burden |
-| Fig 17 | Projected impact of each deployment scenario |
+**Sources:** Under-referral rate 44.6% = Illinois inpatients meeting ABA criteria who were 
+treated outside a burn unit (4,619 of 10,359; Huang et al. 2021, Table 2). Other studies 
+(Carter 2010, Davis 2012, Zonies 2010, Bazzi 2022) report 48–67%, but several of those 
+figures, like Huang's own 66%, measure the share of patients at non-burn hospitals who met 
+the criteria, which is a different quantity. No national U.S. under-referral estimate exists.
 
 </details>
 
